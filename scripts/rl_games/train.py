@@ -9,6 +9,8 @@
 
 import argparse
 import sys
+sys.path.append('/home/user/sly/impedence_sac/source/impedence_sac')
+
 from distutils.util import strtobool
 
 from isaaclab.app import AppLauncher

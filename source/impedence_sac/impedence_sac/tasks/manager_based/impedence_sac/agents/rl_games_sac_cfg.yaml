@@ -1,0 +1,58 @@
+params:
+  seed: 42
+  env:
+    clip_observations: 100.0
+    clip_actions: 1.0
+
+  algo:
+    name: sac
+
+  model:
+    name: soft_actor_critic
+
+  network:
+    name: soft_actor_critic
+    separate: True
+    space:
+      continuous:
+        mu_activation: tanh #将动作限制在[-1, 1]，relu将输出限制在[0, +∞)
+    mlp:
+      units: [512, 256]
+      activation: tanh # 论文中对网络的激活函数做了tanh的处理
+      initializer:
+        name: default
+    log_std_bounds: [-5, 2]
+    log_std_bounds: [-400, 400] # log_std的范围，论文中对其输出仅仅是给了一个足够大的边界来代替无穷大
+
+  load_checkpoint: False # flag which sets whether to load the checkpoint
+  load_path: '' # path to the checkpoint to load
+
+  config:
+    name: impedence_control_sac
+    env_name: rlgpu
+    device: 'cuda:0'
+    device_name: 'cuda:0'
+    multi_gpu: False
+    normalize_input: True
+    normalize_value: True
+    num_actors: -1  # configured from the script (based on num_envs)
+    reward_shaper:
+      scale_value: 1
+    gamma: 0.99
+    save_best_after: 100
+    max_epochs: 2000000
+    save_frequency: 1000
+    num_steps_per_episode: 32
+    alpha_lr: 0.001
+    actor_lr: 0.001
+    critic_lr: 0.001
+    init_alpha: 1
+    critic_tau: 0.005
+    batch_size: 2048
+    learnable_temperature: True
+    num_warmup_steps: 5 # total number of warmup steps: num_actors * num_steps_per_episode * num_warmup_steps
+    replay_buffer_size: 1000000
+    num_actors: 64
+
+    env_config:
+      env_name: ur5_impedance

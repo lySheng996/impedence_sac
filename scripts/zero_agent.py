@@ -8,6 +8,8 @@
 """Launch Isaac Sim Simulator first."""
 
 import argparse
+import sys
+sys.path.append('/home/user/sly/dual_arm_drl/dual_arm_drl/source/impedence_sac')
 
 from isaaclab.app import AppLauncher
 

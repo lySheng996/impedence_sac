@@ -11,16 +11,36 @@ from typing import TYPE_CHECKING
 from isaaclab.assets import Articulation
 from isaaclab.managers import SceneEntityCfg
 from isaaclab.utils.math import wrap_to_pi
+from . import impedence_config as imp_cfg
+
+
 
 if TYPE_CHECKING:
     from isaaclab.envs import ManagerBasedRLEnv
 
 
-def joint_pos_target_l2(env: ManagerBasedRLEnv, target: float, asset_cfg: SceneEntityCfg) -> torch.Tensor:
-    """Penalize joint position deviation from a target value."""
-    # extract the used quantities (to enable type-hinting)
-    asset: Articulation = env.scene[asset_cfg.name]
-    # wrap the joint positions to (-pi, pi)
-    joint_pos = wrap_to_pi(asset.data.joint_pos[:, asset_cfg.joint_ids])
-    # compute the reward
-    return torch.sum(torch.square(joint_pos - target), dim=1)
+
+
+def force_target_reward(
+        env: ManagerBasedRLEnv, 
+        r_const: int,
+        r_weight: list[float],
+        command_name: str = "force_target", 
+        sensor_name: str = "contact_forces"
+        ) -> torch.Tensor:
+    #计算力跟踪误差
+    reward_const = torch.tensor([r_const], dtype=torch.float32,device=imp_cfg.training_device).repeat(imp_cfg.training_envnum, 1)
+    reward_weight = torch.tensor(r_weight, dtype=torch.float32, device=imp_cfg.training_device).repeat(imp_cfg.training_envnum, 1)
+    force_command = env.command_manager.get_command(command_name)
+    contact_sensor = env.scene.sensors[sensor_name]
+    contact_force_value =torch.zeros_like(force_command)
+    contact_force_value[:,0] = contact_sensor.data.net_forces_w[:,:,2].squeeze(1)
+    use_relative =True
+    if use_relative:
+        eps =  1e-6
+        force_err = (force_command - contact_force_value) / (torch.abs(force_command) + eps)
+    else:
+        force_err = force_command - contact_force_value
+    #计算奖励
+    reward = reward_const - (force_err ** 2* reward_weight).sum(dim=1, keepdim=True)
+    return reward.squeeze(-1)
